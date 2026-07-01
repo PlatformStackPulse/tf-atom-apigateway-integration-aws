@@ -3,9 +3,38 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-apigateway-integration-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-apigateway-integration-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that wires an AWS API Gateway REST method to a backend integration (Lambda, HTTP, or MOCK).
 
-Terraform atom: AWS API Gateway Integration - connects a method to a backend.
+## Features
+
+- Creates a single `aws_api_gateway_integration` connecting a method (`rest_api_id` + `resource_id` + `http_method`) to a backend `uri`.
+- Supports every integration type: `AWS`, `AWS_PROXY` (default), `HTTP`, `HTTP_PROXY`, and `MOCK`, with input validation.
+- Sensible defaults for Lambda: `integration_type = "AWS_PROXY"` and `integration_http_method = "POST"`.
+- Optional `credentials` (IAM role ARN) for integrations that assume a role.
+- Conditional creation via the null-label `enabled` flag — set `enabled = false` to create nothing.
+- Standard [tf-label](https://github.com/PlatformStackPulse/tf-label) naming/tagging context (`namespace`, `environment`, `stage`, `name`, ...).
+
+## Usage
+
+```hcl
+module "apigateway_integration" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-integration-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "orders"
+
+  # Required: the method this integration is attached to
+  rest_api_id = aws_api_gateway_rest_api.this.id
+  resource_id = aws_api_gateway_resource.orders.id
+  http_method = "POST"
+
+  # Backend (Lambda proxy by default)
+  integration_type        = "AWS_PROXY"
+  integration_http_method = "POST"
+  uri                     = aws_lambda_function.orders.invoke_arn
+}
+```
 
 ## Module Documentation
 
@@ -71,3 +100,18 @@ Terraform atom: AWS API Gateway Integration - connects a method to a backend.
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled |
 | <a name="output_integration_id"></a> [integration\_id](#output\_integration\_id) | Integration ID |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests live in `tests/unit/` and run against a mock AWS provider — no real
+AWS calls or credentials are required. They assert on plan-known values (the
+tf-label id, planned resource count, and input pass-throughs).
+
+```bash
+# Unit tests (mock provider, no AWS credentials)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Or via the Makefile
+make test-unit
+```
