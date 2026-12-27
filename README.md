@@ -24,7 +24,7 @@ Terraform atom that wires an AWS API Gateway REST method to a backend integratio
 
 ```hcl
 module "apigateway_integration" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-integration-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-integration-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "prod"
